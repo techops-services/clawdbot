@@ -32,6 +32,45 @@ function getDayOfWeekInTimezone(timezone: string): number {
 }
 
 /**
+ * Get the start of the current day (midnight) in a specific timezone as a UTC timestamp.
+ * @param timezone - IANA timezone string
+ * @returns UTC timestamp of midnight in that timezone
+ */
+function getStartOfDayInTimezone(timezone: string): number {
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const parts = formatter.formatToParts(now);
+  const year = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const month = parts.find((p) => p.type === "month")?.value ?? "01";
+  const day = parts.find((p) => p.type === "day")?.value ?? "01";
+
+  // Create a date string and parse it in the target timezone
+  const dateStr = `${year}-${month}-${day}T00:00:00`;
+  const midnightLocal = new Date(dateStr);
+
+  // Calculate the offset for the timezone
+  const utcFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  });
+  const nowInTz = utcFormatter.format(now);
+  const [hours, minutes] = nowInTz.split(":").map(Number);
+  const nowUtc = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const nowTz = hours * 60 + minutes;
+  const offsetMinutes = nowTz - nowUtc;
+
+  // Adjust midnight to UTC
+  return midnightLocal.getTime() - offsetMinutes * 60 * 1000;
+}
+
+/**
  * Find a member by their Discord user ID across all teams.
  * @param storage - Storage instance
  * @param discordUserId - Discord user ID
@@ -86,12 +125,31 @@ export async function triggerCheckIn(
     }
   }
 
+  // Check if there's already an active conversation (e.g., manual check-in in progress)
+  const existingConversation = storage.getConversationState(memberId);
+  if (existingConversation) {
+    // Already in a check-in conversation, skip
+    return;
+  }
+
+  // Check if member already checked in today (in their timezone)
+  const startOfDay = getStartOfDayInTimezone(member.schedule.timezone);
+  const todaysCheckins = storage.listCheckins({
+    memberId,
+    teamId,
+    since: startOfDay,
+  });
+  if (todaysCheckins.length > 0) {
+    // Already checked in today, skip scheduled check-in
+    return;
+  }
+
   // Initiate conversation state
   initiateCheckIn(storage, memberId, teamId);
 
   // Send first question via DM
   try {
-    await sendMessageDiscord(`dm:${member.discordUserId}`, getQuestion(1), {
+    await sendMessageDiscord(`user:${member.discordUserId}`, getQuestion(1), {
       accountId: discordAccountId,
     });
   } catch (err) {
@@ -177,7 +235,7 @@ export async function handleDmResponse(
   try {
     if (!result.done) {
       // More questions to go, send next question
-      await sendMessageDiscord(`dm:${discordUserId}`, getQuestion(result.nextQuestion), {
+      await sendMessageDiscord(`user:${discordUserId}`, getQuestion(result.nextQuestion), {
         accountId: discordAccountId,
       });
     } else {
@@ -193,7 +251,7 @@ export async function handleDmResponse(
 
       // Send confirmation to user
       await sendMessageDiscord(
-        `dm:${discordUserId}`,
+        `user:${discordUserId}`,
         formatConfirmation(postResult.channelId, postResult.messageId),
         { accountId: discordAccountId },
       );
@@ -231,7 +289,7 @@ async function startManualCheckIn(
     });
     try {
       await sendMessageDiscord(
-        `dm:${member.discordUserId}`,
+        `user:${member.discordUserId}`,
         `You're currently on vacation until ${formattedDate}. End your vacation first if you want to check in.`,
         { accountId: discordAccountId },
       );
@@ -247,7 +305,7 @@ async function startManualCheckIn(
   // Send first question
   try {
     await sendMessageDiscord(
-      `dm:${member.discordUserId}`,
+      `user:${member.discordUserId}`,
       `Starting your check-in for ${team.name}!\n\n${getQuestion(1)}`,
       { accountId: discordAccountId },
     );
