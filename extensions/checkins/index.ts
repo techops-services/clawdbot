@@ -2,8 +2,7 @@
  * Check-ins Extension Entry Point
  *
  * Provides team standup check-ins via Discord DM.
- * This plugin manages the storage lifecycle and will be extended with
- * tools (Phase 2), scheduling (Phase 3), and optional AI (Phase 5).
+ * This plugin manages the storage lifecycle and registers team management tools.
  */
 
 import type { ClawdbotPluginApi } from "clawdbot/plugin-sdk";
@@ -11,6 +10,14 @@ import { z } from "zod";
 
 import { createStorage, type CheckinsStorage } from "./src/storage.js";
 import type { CheckinsConfig } from "./src/types.js";
+
+// Tool imports
+import { createTeamCreateTool } from "./src/tools/team-create.js";
+import { createTeamDeleteTool } from "./src/tools/team-delete.js";
+import { createMemberAddTool } from "./src/tools/member-add.js";
+import { createMemberRemoveTool } from "./src/tools/member-remove.js";
+import { createMemberTimezoneTool } from "./src/tools/member-timezone.js";
+import { createVacationTool } from "./src/tools/vacation.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Config Schema
@@ -117,6 +124,31 @@ const checkinsPlugin = {
         api.logger.info("[checkins] Database closed");
       },
     });
+
+    // Register team management tools (Phase 2)
+    api.registerTool(
+      () => {
+        if (!storage) return null;
+        return [
+          createTeamCreateTool(storage),
+          createTeamDeleteTool(storage),
+          createMemberAddTool(storage),
+          createMemberRemoveTool(storage),
+          createMemberTimezoneTool(storage),
+          createVacationTool(storage),
+        ];
+      },
+      {
+        names: [
+          "checkins_team_create",
+          "checkins_team_delete",
+          "checkins_member_add",
+          "checkins_member_remove",
+          "checkins_member_timezone",
+          "checkins_vacation",
+        ],
+      },
+    );
 
     // Log registration
     api.logger.info(`[checkins] Plugin registered (enabled: ${cfg.enabled})`);
