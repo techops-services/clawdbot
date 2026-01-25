@@ -219,16 +219,51 @@ const checkinsPlugin = {
       api.logger.info(`[checkins] Ready: ${memberJobs.length} member schedules, ${cleanupJobs.length} cleanup jobs`);
     });
 
-    // Register message_received hook for DM handling and system events (Phase 3)
+    // Register before_message_dispatch hook for DM handling (Phase 3)
+    // This hook can intercept messages before they reach the agent
+    api.on("before_message_dispatch", async (event, context) => {
+      api.logger.info(`[checkins] before_message_dispatch: channelId=${context.channelId}, from=${event.from}, content=${event.content.slice(0, 50)}`);
+
+      // Only process Discord channels for DM handling
+      if (!context.channelId?.startsWith("discord")) {
+        api.logger.info(`[checkins] Skipping: not a discord channel`);
+        return;
+      }
+
+      // Only handle if storage is initialized
+      if (!storage) {
+        api.logger.info(`[checkins] Skipping: storage not initialized`);
+        return;
+      }
+
+      // Extract Discord user ID from event.from
+      const discordUserId = extractDiscordUserId(event.from);
+      if (!discordUserId) {
+        api.logger.info(`[checkins] Skipping: could not extract discordUserId from ${event.from}`);
+        return;
+      }
+
+      api.logger.info(`[checkins] Calling handleDmResponse for user ${discordUserId}`);
+
+      // Handle DM response (returns true if message was handled)
+      const handled = await handleDmResponse(storage, discordUserId, event.content, context.accountId);
+      api.logger.info(`[checkins] handleDmResponse returned: ${handled}`);
+
+      if (handled) {
+        return { handled: true };
+      }
+    });
+
+    // Register message_received hook for system events from cron jobs (Phase 3)
     api.on("message_received", async (event, context) => {
-      // Handle system messages from cron jobs FIRST
+      // Handle system messages from cron jobs
       if (event.content.startsWith("[system] checkins:trigger:")) {
         const parts = event.content.replace("[system] checkins:trigger:", "").split(":");
         const [memberId, teamId] = parts;
         if (memberId && teamId && storage) {
           await triggerCheckIn(storage, memberId, teamId, context.accountId);
         }
-        return; // Don't process as regular message
+        return;
       }
 
       if (event.content.startsWith("[system] checkins:cleanup:")) {
@@ -237,21 +272,8 @@ const checkinsPlugin = {
           const count = cleanupExpiredConversations(storage, timezone);
           api.logger.info(`[checkins] Cleaned up ${count} expired conversations for ${timezone}`);
         }
-        return; // Don't process as regular message
+        return;
       }
-
-      // Only process Discord channels for regular DM handling
-      if (!context.channelId?.startsWith("discord:")) return;
-
-      // Only handle if storage is initialized
-      if (!storage) return;
-
-      // Extract Discord user ID from event.from
-      const discordUserId = extractDiscordUserId(event.from);
-      if (!discordUserId) return;
-
-      // Handle DM response (will check for active conversation and route accordingly)
-      await handleDmResponse(storage, discordUserId, event.content, context.accountId);
     });
 
     // Log registration
