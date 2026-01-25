@@ -256,7 +256,11 @@ export {
 } from "../discord/accounts.js";
 export { collectDiscordAuditChannelIds } from "../discord/audit.js";
 export { discordOnboardingAdapter } from "../channels/plugins/onboarding/discord.js";
-export { fetchMemberInfoDiscord, fetchRoleInfoDiscord } from "../discord/send.js";
+export {
+  fetchMemberInfoDiscord,
+  fetchRoleInfoDiscord,
+  sendMessageDiscord,
+} from "../discord/send.js";
 export {
   looksLikeDiscordTargetId,
   normalizeDiscordMessagingTarget,
