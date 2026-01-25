@@ -5,11 +5,11 @@
  * This plugin manages the storage lifecycle and registers team management tools.
  */
 
-import type { ClawdbotPluginApi } from "clawdbot/plugin-sdk";
+import type { ClawdbotPluginApi, ClawdbotConfig } from "clawdbot/plugin-sdk";
 import { z } from "zod";
 
 import { createStorage, type CheckinsStorage } from "./src/storage.js";
-import type { CheckinsConfig } from "./src/types.js";
+import type { CheckinsConfig, DiscordGuildConfig } from "./src/types.js";
 
 // Tool imports
 import { createTeamCreateTool } from "./src/tools/team-create.js";
@@ -115,6 +115,24 @@ const checkinsPlugin = {
     // Create storage instance (not initialized until service starts)
     let storage: CheckinsStorage | null = null;
 
+    // Store clawdbot config reference for accessing Discord guilds
+    let clawdbotConfig: ClawdbotConfig | null = null;
+
+    // Getter for Discord config from clawdbot.json
+    const getDiscordConfig = (): { guilds?: Record<string, DiscordGuildConfig> } | undefined => {
+      if (!clawdbotConfig) {
+        // Try to load config if not cached
+        try {
+          clawdbotConfig = api.runtime?.config?.loadConfig?.() ?? null;
+        } catch {
+          return undefined;
+        }
+      }
+      const discord = clawdbotConfig?.channels?.discord;
+      if (!discord || typeof discord !== "object") return undefined;
+      return discord as { guilds?: Record<string, DiscordGuildConfig> };
+    };
+
     // Register service for lifecycle management
     api.registerService({
       id: "checkins",
@@ -150,12 +168,12 @@ const checkinsPlugin = {
       () => {
         if (!storage) return null;
         return [
-          createTeamCreateTool(storage),
-          createTeamDeleteTool(storage),
-          createMemberAddTool(storage),
-          createMemberRemoveTool(storage),
-          createMemberTimezoneTool(storage),
-          createVacationTool(storage),
+          createTeamCreateTool(storage, getDiscordConfig),
+          createTeamDeleteTool(storage, getDiscordConfig),
+          createMemberAddTool(storage, getDiscordConfig),
+          createMemberRemoveTool(storage, getDiscordConfig),
+          createMemberTimezoneTool(storage, getDiscordConfig),
+          createVacationTool(storage, getDiscordConfig),
         ];
       },
       {

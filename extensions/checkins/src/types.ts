@@ -144,3 +144,24 @@ export type CheckinsConfig = {
   /** Minutes after which to abandon incomplete check-in */
   abandonAfterMinutes: number;
 };
+
+// -----------------------------------------------------------------------------
+// Discord Config Types (from clawdbot.json)
+// -----------------------------------------------------------------------------
+
+/**
+ * Channel configuration within a guild.
+ */
+export type DiscordChannelConfig = {
+  allow?: boolean;
+  requireMention?: boolean;
+};
+
+/**
+ * Guild configuration from channels.discord.guilds in clawdbot.json.
+ */
+export type DiscordGuildConfig = {
+  slug?: string;
+  requireMention?: boolean;
+  channels?: Record<string, DiscordChannelConfig>;
+};
