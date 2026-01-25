@@ -1,0 +1,24 @@
+FROM ghcr.io/clawdbot/clawdbot:main
+
+# Override base image dist with local build (includes updated plugin-sdk exports)
+COPY dist /app/dist
+
+# Copy the checkins extension to staging (not installed yet)
+COPY extensions/checkins /app/extensions-staging/checkins
+
+# Install extension dependencies in staging
+WORKDIR /app/extensions-staging/checkins
+RUN npm install --omit=dev
+
+# Create entrypoint script that installs plugin on first run (into mounted volume)
+RUN echo '#!/bin/sh\n\
+if [ ! -d "/root/.clawdbot/extensions/checkins" ]; then\n\
+  echo "Installing checkins extension..."\n\
+  node /app/dist/entry.js plugins install /app/extensions-staging/checkins\n\
+fi\n\
+exec node /app/dist/entry.js gateway run\n\
+' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
+
+WORKDIR /root/.clawdbot
+
+ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]
