@@ -20,7 +20,11 @@ import { createMemberTimezoneTool } from "./src/tools/member-timezone.js";
 import { createVacationTool } from "./src/tools/vacation.js";
 
 // DM handler import
-import { handleDmResponse } from "./src/dm-handler.js";
+import { handleDmResponse, triggerCheckIn } from "./src/dm-handler.js";
+
+// Scheduler and cleanup imports
+import { scheduleAllMembers, buildCheckInCronJob, getUnscheduleJobId } from "./src/scheduler.js";
+import { buildCleanupCronJobs, cleanupExpiredConversations } from "./src/cleanup.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Config Schema
@@ -166,9 +170,59 @@ const checkinsPlugin = {
       },
     );
 
-    // Register message_received hook for DM handling (Phase 3)
+    // Register gateway methods for cron job management (Phase 3)
+    api.registerGatewayMethod("checkins.getCronJobs", async () => {
+      if (!storage) return { jobs: [] };
+      const memberJobs = scheduleAllMembers(storage);
+      const cleanupJobs = buildCleanupCronJobs(storage);
+      return { jobs: [...memberJobs, ...cleanupJobs] };
+    });
+
+    api.registerGatewayMethod("checkins.scheduleMember", async (params) => {
+      if (!storage) return { success: false, error: "Storage not initialized" };
+      const { memberId, teamId } = params as { memberId: string; teamId: string };
+      const member = storage.getMember(memberId);
+      const team = storage.getTeam(teamId);
+      if (!member || !team) return { success: false, error: "Member or team not found" };
+      const job = buildCheckInCronJob(member, team);
+      return { success: true, job };
+    });
+
+    api.registerGatewayMethod("checkins.unscheduleMember", async (params) => {
+      const { memberId } = params as { memberId: string };
+      return { success: true, jobId: getUnscheduleJobId(memberId) };
+    });
+
+    // Register gateway_start hook to log scheduling info (Phase 3)
+    api.on("gateway_start", async () => {
+      if (!storage) return;
+      const memberJobs = scheduleAllMembers(storage);
+      const cleanupJobs = buildCleanupCronJobs(storage);
+      api.logger.info(`[checkins] Ready: ${memberJobs.length} member schedules, ${cleanupJobs.length} cleanup jobs`);
+    });
+
+    // Register message_received hook for DM handling and system events (Phase 3)
     api.on("message_received", async (event, context) => {
-      // Only process Discord channels
+      // Handle system messages from cron jobs FIRST
+      if (event.content.startsWith("[system] checkins:trigger:")) {
+        const parts = event.content.replace("[system] checkins:trigger:", "").split(":");
+        const [memberId, teamId] = parts;
+        if (memberId && teamId && storage) {
+          await triggerCheckIn(storage, memberId, teamId, context.accountId);
+        }
+        return; // Don't process as regular message
+      }
+
+      if (event.content.startsWith("[system] checkins:cleanup:")) {
+        const timezone = event.content.replace("[system] checkins:cleanup:", "");
+        if (timezone && storage) {
+          const count = cleanupExpiredConversations(storage, timezone);
+          api.logger.info(`[checkins] Cleaned up ${count} expired conversations for ${timezone}`);
+        }
+        return; // Don't process as regular message
+      }
+
+      // Only process Discord channels for regular DM handling
       if (!context.channelId?.startsWith("discord:")) return;
 
       // Only handle if storage is initialized
