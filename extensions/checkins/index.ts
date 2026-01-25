@@ -1,0 +1,126 @@
+/**
+ * Check-ins Extension Entry Point
+ *
+ * Provides team standup check-ins via Discord DM.
+ * This plugin manages the storage lifecycle and will be extended with
+ * tools (Phase 2), scheduling (Phase 3), and optional AI (Phase 5).
+ */
+
+import type { ClawdbotPluginApi } from "clawdbot/plugin-sdk";
+import { z } from "zod";
+
+import { createStorage, type CheckinsStorage } from "./src/storage.js";
+import type { CheckinsConfig } from "./src/types.js";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Config Schema
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Zod schema for plugin configuration.
+ * Matches the config defined in clawdbot.plugin.json.
+ */
+const CheckinsConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  defaultTimezone: z.string().default("America/New_York"),
+  defaultCheckInTime: z
+    .string()
+    .regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)")
+    .default("17:00"),
+  reminderDelayMinutes: z.number().int().min(1).default(60),
+  abandonAfterMinutes: z.number().int().min(1).default(120),
+});
+
+/**
+ * Config schema wrapper with parse method for plugin API compatibility.
+ */
+const checkinsConfigSchema = {
+  parse(value: unknown): CheckinsConfig {
+    const raw =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : {};
+    return CheckinsConfigSchema.parse(raw);
+  },
+  uiHints: {
+    enabled: {
+      label: "Enabled",
+      help: "Enable or disable the check-ins extension",
+    },
+    defaultTimezone: {
+      label: "Default Timezone",
+      help: "IANA timezone for new team members (e.g., America/New_York)",
+    },
+    defaultCheckInTime: {
+      label: "Default Check-in Time",
+      help: "Default time for check-in prompts (24-hour format, e.g., 17:00)",
+    },
+    reminderDelayMinutes: {
+      label: "Reminder Delay (minutes)",
+      help: "Minutes to wait before sending a reminder for incomplete check-ins",
+      advanced: true,
+    },
+    abandonAfterMinutes: {
+      label: "Abandon After (minutes)",
+      help: "Minutes after which to abandon incomplete check-in conversations",
+      advanced: true,
+    },
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Plugin Definition
+// ─────────────────────────────────────────────────────────────────────────────
+
+const checkinsPlugin = {
+  id: "checkins",
+  name: "Team Check-ins",
+  description: "Manage team standup check-ins via Discord DM",
+  configSchema: checkinsConfigSchema,
+
+  register(api: ClawdbotPluginApi) {
+    const cfg = checkinsConfigSchema.parse(api.pluginConfig);
+
+    // Resolve database path in state directory
+    const stateDir = api.runtime?.state?.resolveStateDir?.() ?? process.env.HOME + "/.clawdbot";
+    const dbPath = `${stateDir}/checkins.db`;
+
+    // Create storage instance (not initialized until service starts)
+    let storage: CheckinsStorage | null = null;
+
+    // Register service for lifecycle management
+    api.registerService({
+      id: "checkins",
+      start: async () => {
+        if (!cfg.enabled) {
+          api.logger.info("[checkins] Extension disabled");
+          return;
+        }
+
+        api.logger.info("[checkins] Starting service...");
+
+        // Create and initialize storage
+        storage = createStorage(dbPath, cfg);
+        storage.init();
+
+        api.logger.info(`[checkins] Database initialized at ${dbPath}`);
+      },
+      stop: async () => {
+        api.logger.info("[checkins] Stopping service...");
+
+        // Close database connection
+        if (storage) {
+          storage.close();
+          storage = null;
+        }
+
+        api.logger.info("[checkins] Database closed");
+      },
+    });
+
+    // Log registration
+    api.logger.info(`[checkins] Plugin registered (enabled: ${cfg.enabled})`);
+  },
+};
+
+export default checkinsPlugin;
