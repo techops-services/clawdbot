@@ -59,6 +59,9 @@ export interface CheckinsStorage {
   /** Delete a team (cascades to members and checkins) */
   deleteTeam(id: string): boolean;
 
+  /** List all teams across all servers (for scheduler bootstrap and cross-team member lookup) */
+  getAllTeams(): Team[];
+
   // ─────────────────────────────────────────────────────────────────────────
   // Members
   // ─────────────────────────────────────────────────────────────────────────
@@ -444,6 +447,13 @@ export function createStorage(dbPath: string, config?: CheckinsConfig): Checkins
       const stmt = d.prepare("DELETE FROM teams WHERE id = ?");
       const result = stmt.run(id);
       return result.changes > 0;
+    },
+
+    getAllTeams() {
+      const d = getDb();
+      const stmt = d.prepare("SELECT * FROM teams ORDER BY name");
+      const rows = stmt.all() as TeamRow[];
+      return rows.map(rowToTeam);
     },
 
     // ─────────────────────────────────────────────────────────────────────────
