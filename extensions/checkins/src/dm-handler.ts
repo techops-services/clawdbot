@@ -6,7 +6,7 @@ import type { CheckinsStorage, Member, Team } from "./storage.js";
 import { initiateCheckIn, advanceConversation } from "./conversation.js";
 import { formatCheckInPost, formatConfirmation } from "./formatter.js";
 import { getQuestion } from "./questions.js";
-import { sendMessageDiscord } from "../../../src/discord/send.outbound.js";
+import { sendMessageDiscord } from "clawdbot/plugin-sdk";
 
 /**
  * Get the current day-of-week (0=Sunday, 6=Saturday) in a specific timezone.
@@ -101,31 +101,66 @@ export async function triggerCheckIn(
 }
 
 /**
+ * Check if a message is a manual check-in trigger.
+ * Recognizes variations like "checkin", "check in", "standup", "start checkin", etc.
+ */
+function isManualCheckInTrigger(text: string): boolean {
+  const normalized = text.toLowerCase().trim();
+  const triggers = [
+    "checkin",
+    "check in",
+    "check-in",
+    "standup",
+    "stand up",
+    "stand-up",
+    "start checkin",
+    "start check-in",
+    "start standup",
+    "begin checkin",
+    "begin standup",
+    "do checkin",
+    "do standup",
+    "manual checkin",
+    "submit standup",
+  ];
+  return triggers.some((t) => normalized === t || normalized.startsWith(t + " "));
+}
+
+/**
  * Handle a DM response from a member and advance the check-in conversation.
+ * Also handles manual check-in triggers like "checkin" or "standup".
  *
  * @param storage - Storage instance
  * @param discordUserId - Discord user ID who sent the message
  * @param messageText - Message text content
  * @param discordAccountId - Optional Discord account ID for sending
+ * @returns true if the message was handled, false otherwise
  */
 export async function handleDmResponse(
   storage: CheckinsStorage,
   discordUserId: string,
   messageText: string,
   discordAccountId?: string,
-): Promise<void> {
+): Promise<boolean> {
   // Find member by Discord user ID
   const found = findMemberByDiscordUserId(storage, discordUserId);
   if (!found) {
     // Not a team member, ignore DM
-    return;
+    return false;
   }
 
   // Check for active conversation
   const conversationState = storage.getConversationState(found.member.id);
+
+  // If no active conversation, check for manual check-in trigger
   if (!conversationState) {
-    // No active check-in, ignore DM
-    return;
+    if (isManualCheckInTrigger(messageText)) {
+      // Start a manual check-in
+      await startManualCheckIn(storage, found.member, found.team, discordAccountId);
+      return true;
+    }
+    // Not a trigger and no active conversation, ignore
+    return false;
   }
 
   // Get team for channel posting
@@ -133,7 +168,7 @@ export async function handleDmResponse(
   if (!team) {
     // Team was deleted, cleanup conversation and return
     storage.deleteConversationState(found.member.id);
-    return;
+    return false;
   }
 
   // Advance conversation with user's answer
@@ -166,5 +201,57 @@ export async function handleDmResponse(
   } catch (err) {
     // Log error but don't crash
     console.error(`[checkins] Failed to send message during check-in flow:`, err);
+  }
+
+  return true;
+}
+
+/**
+ * Start a manual check-in for a member.
+ * Called when a member DMs a trigger like "checkin" or "standup".
+ *
+ * @param storage - Storage instance
+ * @param member - Member initiating the check-in
+ * @param team - Team the member belongs to
+ * @param discordAccountId - Optional Discord account ID for sending
+ */
+async function startManualCheckIn(
+  storage: CheckinsStorage,
+  member: Member,
+  team: Team,
+  discordAccountId?: string,
+): Promise<void> {
+  // Check if member is on vacation
+  if (member.vacationUntil && member.vacationUntil > Date.now()) {
+    const endDate = new Date(member.vacationUntil);
+    const formattedDate = endDate.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    });
+    try {
+      await sendMessageDiscord(
+        `dm:${member.discordUserId}`,
+        `You're currently on vacation until ${formattedDate}. End your vacation first if you want to check in.`,
+        { accountId: discordAccountId },
+      );
+    } catch (err) {
+      console.error(`[checkins] Failed to send vacation notice:`, err);
+    }
+    return;
+  }
+
+  // Initiate conversation state
+  initiateCheckIn(storage, member.id, team.id);
+
+  // Send first question
+  try {
+    await sendMessageDiscord(
+      `dm:${member.discordUserId}`,
+      `Starting your check-in for ${team.name}!\n\n${getQuestion(1)}`,
+      { accountId: discordAccountId },
+    );
+  } catch (err) {
+    console.error(`[checkins] Failed to send manual check-in prompt:`, err);
   }
 }
