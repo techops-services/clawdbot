@@ -19,6 +19,9 @@ import { createMemberRemoveTool } from "./src/tools/member-remove.js";
 import { createMemberTimezoneTool } from "./src/tools/member-timezone.js";
 import { createVacationTool } from "./src/tools/vacation.js";
 
+// DM handler import
+import { handleDmResponse } from "./src/dm-handler.js";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Config Schema
 // ─────────────────────────────────────────────────────────────────────────────
@@ -74,6 +77,19 @@ const checkinsConfigSchema = {
     },
   },
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper Functions
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Extract Discord user ID from event.from field.
+ * Handles formats like "discord:user:123456", "user:123456", or just "123456".
+ */
+function extractDiscordUserId(from: string): string | null {
+  const match = from.match(/(?:discord:)?(?:user:)?(\d+)/);
+  return match ? match[1] : null;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Plugin Definition
@@ -149,6 +165,22 @@ const checkinsPlugin = {
         ],
       },
     );
+
+    // Register message_received hook for DM handling (Phase 3)
+    api.on("message_received", async (event, context) => {
+      // Only process Discord channels
+      if (!context.channelId?.startsWith("discord:")) return;
+
+      // Only handle if storage is initialized
+      if (!storage) return;
+
+      // Extract Discord user ID from event.from
+      const discordUserId = extractDiscordUserId(event.from);
+      if (!discordUserId) return;
+
+      // Handle DM response (will check for active conversation and route accordingly)
+      await handleDmResponse(storage, discordUserId, event.content, context.accountId);
+    });
 
     // Log registration
     api.logger.info(`[checkins] Plugin registered (enabled: ${cfg.enabled})`);
