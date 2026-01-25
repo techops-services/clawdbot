@@ -19,11 +19,11 @@ See: .planning/PROJECT.md (updated 2026-01-25)
 |-------|--------|-------|
 | 1 - Extension Scaffold | ✓ Complete | 2/2 |
 | 2 - Team Management | ✓ Complete | 4/4 |
-| 3 - Check-in Flow | ◐ In progress | 1/3 |
+| 3 - Check-in Flow | ◐ In progress | 2/3 |
 | 4 - Admin Dashboard | ○ Pending | 0/0 |
 | 5 - Optional AI | ○ Pending | 0/0 |
 
-Progress: ███████░░░ 70%
+Progress: ████████░░ 80%
 
 ## Key Context
 
@@ -74,6 +74,11 @@ Progress: ███████░░░ 70%
 - Post format: Plain text with bold labels (no embed)
 - Name display priority: displayName → Discord mention
 - FSM return type: discriminated union for done/nextQuestion states
+- Timezone-aware weekend skip: Intl.DateTimeFormat for day-of-week in member's timezone
+- DM format: `dm:{userId}` for sendMessageDiscord routing
+- Silent skip on vacation/weekend (no notification to user)
+- Hook filters: Discord channel only, early return for non-members or no active conversation
+- Error handling in DM flow: log errors but don't crash on send failures
 
 ## Session Log
 
@@ -87,6 +92,7 @@ Progress: ███████░░░ 70%
 | 2026-01-25 | Phase 2 Plan 04 complete | Vacation tool and all tools registered |
 | 2026-01-25 | Phase 2 complete | All 6 team management tools implemented |
 | 2026-01-25 | Phase 3 Plan 01 complete | Conversation core (FSM, formatter, questions, getAllTeams) |
+| 2026-01-25 | Phase 3 Plan 02 complete | DM handler with message_received hook integration |
 
 ---
 *Last updated: 2026-01-25*
