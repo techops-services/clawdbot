@@ -5,13 +5,13 @@
 See: .planning/PROJECT.md (updated 2026-01-25)
 
 **Core value:** Team check-ins without leaving Discord, zero tokens by default
-**Current focus:** Phase 3 - Check-in Flow
+**Current focus:** v1 shipped 🚀
 
-## Current Phase
+## Milestone: v1 Complete ✓
 
-**Phase 3: Check-in Flow**
-- Status: In progress
-- Goal: Conversational DM check-ins that post to standup channel
+**Shipped:** 2026-01-25
+
+Core check-in functionality complete. Dashboard and AI features deferred to v2.
 
 ## Progress
 
@@ -19,11 +19,11 @@ See: .planning/PROJECT.md (updated 2026-01-25)
 |-------|--------|-------|
 | 1 - Extension Scaffold | ✓ Complete | 2/2 |
 | 2 - Team Management | ✓ Complete | 4/4 |
-| 3 - Check-in Flow | ◐ In progress | 2/3 |
-| 4 - Admin Dashboard | ○ Pending | 0/0 |
-| 5 - Optional AI | ○ Pending | 0/0 |
+| 3 - Check-in Flow | ✓ Complete | 3/3 |
+| 4 - Admin Dashboard | ⏸️ Deferred | - |
+| 5 - Optional AI | ⏸️ Deferred | - |
 
-Progress: ████████░░ 80%
+Progress: ██████████ 100% (v1)
 
 ## Key Context
 
@@ -79,6 +79,10 @@ Progress: ████████░░ 80%
 - Silent skip on vacation/weekend (no notification to user)
 - Hook filters: Discord channel only, early return for non-members or no active conversation
 - Error handling in DM flow: log errors but don't crash on send failures
+- Cron expressions: convertTimeToCronExpr converts HH:MM to minute hour * * * format
+- Cleanup timing: 5 0 * * * (00:05) to avoid midnight edge cases
+- System message routing: [system] checkins:trigger and [system] checkins:cleanup prefixes
+- Gateway methods: getCronJobs, scheduleMember, unscheduleMember for cron job management
 
 ## Session Log
 
@@ -93,6 +97,11 @@ Progress: ████████░░ 80%
 | 2026-01-25 | Phase 2 complete | All 6 team management tools implemented |
 | 2026-01-25 | Phase 3 Plan 01 complete | Conversation core (FSM, formatter, questions, getAllTeams) |
 | 2026-01-25 | Phase 3 Plan 02 complete | DM handler with message_received hook integration |
+| 2026-01-25 | Phase 3 Plan 03 complete | Scheduler and cleanup with gateway methods and system events |
+| 2026-01-25 | Phase 3 complete | Check-in flow fully automated with cron triggers and cleanup |
+| 2026-01-25 | Phase 4 deferred | Admin dashboard moved to backlog for simplicity |
+| 2026-01-25 | Phase 5 deferred | Optional AI moved to backlog |
+| 2026-01-25 | **v1 shipped** | Core check-in extension complete |
 
 ---
 *Last updated: 2026-01-25*

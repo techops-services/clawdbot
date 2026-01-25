@@ -1,0 +1,64 @@
+replicaCount: 1
+
+image:
+  repository: clawdbot
+  pullPolicy: Always
+  tag: "latest"
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 0
+
+securityContext:
+  runAsNonRoot: false
+  runAsUser: 0
+
+service:
+  enabled: false
+
+ingress:
+  enabled: false
+
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "100m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+livenessProbe:
+  enabled: false
+
+readinessProbe:
+  enabled: false
+
+persistence:
+  enabled: true
+  storageClass: "gp3"
+  accessMode: ReadWriteOnce
+  size: 10Gi
+  mountPath: /root/.clawdbot
+
+env: []
+
+externalSecrets:
+  enabled: false
+  clusterSecretStoreName: ""
+  refreshInterval: "1h"
+  secrets: []
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
