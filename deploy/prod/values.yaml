@@ -44,10 +44,10 @@ securityContext:
 
 resources:
   limits:
-    memory: 512Mi
+    memory: 2Gi
   requests:
     cpu: 10m
-    memory: 256Mi
+    memory: 512Mi
 
 # Minimal probes - chart requires valid probe config even when not needed
 # Using exec with 'true' command as no-op since Discord bot has no HTTP endpoint
