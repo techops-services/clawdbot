@@ -80,8 +80,7 @@
         "enabled": true
       },
       "checkins": {
-        "enabled": true,
-        "path": "/root/.clawdbot/plugins/checkins"
+        "enabled": true
       }
     }
   }

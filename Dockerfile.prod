@@ -31,8 +31,8 @@ if [ ! -f "/root/.clawdbot/clawdbot.json" ]; then\n\
   cp /app/clawdbot.default.json /root/.clawdbot/clawdbot.json\n\
 fi\n\
 echo "Installing checkins plugin..."\n\
-mkdir -p /root/.clawdbot/plugins\n\
-cp -r /app/bundled-plugins/checkins /root/.clawdbot/plugins/\n\
+mkdir -p /root/.clawdbot/extensions\n\
+cp -r /app/bundled-plugins/checkins /root/.clawdbot/extensions/\n\
 exec node /app/dist/entry.js gateway run\n\
 ' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
