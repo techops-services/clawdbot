@@ -228,7 +228,7 @@ const checkinsPlugin = {
     // Register before_message_dispatch hook for DM handling (Phase 3)
     // This hook can intercept messages before they reach the agent
     api.on("before_message_dispatch", async (event, context) => {
-      api.logger.info(`[checkins] before_message_dispatch: channelId=${context.channelId}, from=${event.from}, content=${event.content.slice(0, 50)}`);
+      api.logger.info(`[checkins] before_message_dispatch: channelId=${context.channelId}, from=${event.from}, senderId=${event.metadata?.senderId}, content=${event.content.slice(0, 50)}`);
 
       // Only process Discord channels for DM handling
       if (!context.channelId?.startsWith("discord")) {
@@ -242,10 +242,15 @@ const checkinsPlugin = {
         return;
       }
 
-      // Extract Discord user ID from event.from
-      const discordUserId = extractDiscordUserId(event.from);
+      // Extract Discord user ID:
+      // - For channel messages: use event.metadata.senderId (from is discord:channel:{channelId})
+      // - For DMs: extract from event.from (discord:{userId})
+      const senderIdFromMeta = event.metadata?.senderId;
+      const discordUserId =
+        (typeof senderIdFromMeta === "string" ? senderIdFromMeta : null) ??
+        extractDiscordUserId(event.from);
       if (!discordUserId) {
-        api.logger.info(`[checkins] Skipping: could not extract discordUserId from ${event.from}`);
+        api.logger.info(`[checkins] Skipping: could not extract discordUserId from from=${event.from} or senderId=${event.metadata?.senderId}`);
         return;
       }
 
