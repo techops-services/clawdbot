@@ -27,8 +27,8 @@
       "groupPolicy": "allowlist",
       "dm": {
         "enabled": true,
-        "policy": "open",
-        "allowFrom": ["*"]
+        "policy": "allowlist",
+        "allowFrom": ["213199879525105664"]
       },
       "guilds": {
         "884603707658997780": {
