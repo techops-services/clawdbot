@@ -1,22 +1,42 @@
+# Stage 1: Build
+FROM node:22-slim AS builder
+
+WORKDIR /build
+
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@9 --activate
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY extensions/checkins/package.json extensions/checkins/
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy source and build
+COPY tsconfig.json ./
+COPY src ./src
+COPY extensions/checkins ./extensions/checkins
+
+RUN pnpm build
+
+# Stage 2: Production image
 FROM ghcr.io/clawdbot/clawdbot:main
 
-# Override base image dist with local build (includes updated plugin-sdk exports)
-COPY dist /app/dist
+# Override base image dist with our build (includes before_message_dispatch hook)
+COPY --from=builder /build/dist /app/dist
 
-# Copy the checkins extension to staging (not installed yet)
-COPY extensions/checkins /app/extensions-staging/checkins
+# Copy the checkins extension
+COPY --from=builder /build/extensions/checkins /app/extensions-staging/checkins
 
-# Copy default config (used if no config exists in mounted volume)
+# Copy default config
 COPY deploy/prod/clawdbot.json /app/clawdbot.default.json
 
-# Install extension dependencies in staging
+# Install extension dependencies
 WORKDIR /app/extensions-staging/checkins
 RUN npm install --omit=dev
 
-# Create entrypoint script:
-# 1. Create default config if none exists
-# 2. Install checkins plugin (idempotent)
-# 3. Start gateway
+# Create entrypoint script
 RUN echo '#!/bin/sh\n\
 if [ ! -f "/root/.clawdbot/clawdbot.json" ]; then\n\
   echo "Creating default config..."\n\
