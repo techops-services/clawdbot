@@ -1,33 +1,8 @@
-# Stage 1: Build
-FROM node:22-slim AS builder
-
-WORKDIR /build
-
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@9 --activate
-
-# Copy package files
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY extensions/checkins/package.json extensions/checkins/
-
-# Install dependencies (no frozen-lockfile due to upstream lockfile sync issues)
-RUN pnpm install
-
-# Copy source and build
-COPY tsconfig.json ./
-COPY src ./src
-COPY extensions/checkins ./extensions/checkins
-
-RUN pnpm build
-
-# Stage 2: Production image
+# Use base image which already has dist/ built
 FROM ghcr.io/clawdbot/clawdbot:main
 
-# Override base image dist with our build (includes before_message_dispatch hook)
-COPY --from=builder /build/dist /app/dist
-
-# Copy the checkins extension
-COPY --from=builder /build/extensions/checkins /app/extensions-staging/checkins
+# Copy the checkins extension source
+COPY extensions/checkins /app/extensions-staging/checkins
 
 # Copy default config
 COPY deploy/prod/clawdbot.json /app/clawdbot.default.json
