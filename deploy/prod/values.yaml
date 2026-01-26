@@ -10,7 +10,7 @@ ingress:
 
 image:
   repository: ${ECR_REGISTRY}/clawdbot
-  tag: app-${IMAGE_TAG}
+  tag: ${IMAGE_TAG}
   pullPolicy: Always
 
 deployment:
