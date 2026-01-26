@@ -13,25 +13,24 @@ RUN npm install && npm run build
 # Stage 2: Production image
 FROM ghcr.io/clawdbot/clawdbot:main
 
-# Copy the pre-built extension
-COPY --from=builder /build /app/extensions-staging/checkins
+# Copy the pre-built extension directly to plugins directory
+# This avoids the expensive `plugins install` step at runtime
+COPY --from=builder /build /root/.clawdbot/plugins/checkins
 
 # Copy default config
 COPY deploy/prod/clawdbot.json /app/clawdbot.default.json
 
-# Install production dependencies only
-WORKDIR /app/extensions-staging/checkins
+# Install production dependencies
+WORKDIR /root/.clawdbot/plugins/checkins
 RUN rm -rf node_modules && npm install --omit=dev
 
-# Create entrypoint script
+# Create entrypoint script (no plugins install needed - already in place)
 RUN echo '#!/bin/sh\n\
 if [ ! -f "/root/.clawdbot/clawdbot.json" ]; then\n\
   echo "Creating default config..."\n\
   mkdir -p /root/.clawdbot\n\
   cp /app/clawdbot.default.json /root/.clawdbot/clawdbot.json\n\
 fi\n\
-echo "Ensuring checkins extension is installed..."\n\
-node /app/dist/entry.js plugins install /app/extensions-staging/checkins 2>/dev/null || true\n\
 exec node /app/dist/entry.js gateway run\n\
 ' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
