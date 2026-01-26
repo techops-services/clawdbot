@@ -241,7 +241,7 @@ export async function handleDmResponse(
     } else {
       // Check-in complete, post to channel
       const postResult = await sendMessageDiscord(
-        team.channelId ?? `discord:${team.serverId}`,
+        team.channelId ? `channel:${team.channelId}` : `discord:${team.serverId}`,
         formatCheckInPost(found.member, result.checkin),
         { accountId: discordAccountId },
       );
