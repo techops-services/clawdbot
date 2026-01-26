@@ -1,0 +1,85 @@
+{
+  "logging": {
+    "level": "info",
+    "consoleStyle": "compact",
+    "redactSensitive": "tools"
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "anthropic/claude-sonnet-4-20250514"
+      },
+      "contextPruning": {
+        "mode": "cache-ttl",
+        "ttl": "1h"
+      },
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "thinkingDefault": "off",
+      "timeoutSeconds": 300,
+      "heartbeat": {
+        "every": "30m"
+      },
+      "maxConcurrent": 2,
+      "subagents": {
+        "maxConcurrent": 8
+      }
+    },
+    "list": [
+      {
+        "id": "main",
+        "identity": {
+          "name": "tobais",
+          "emoji": "🤖"
+        }
+      }
+    ]
+  },
+  "messages": {
+    "inbound": {
+      "debounceMs": 2000
+    },
+    "ackReaction": "👀",
+    "ackReactionScope": "group-mentions"
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto"
+  },
+  "session": {
+    "scope": "per-sender",
+    "dmScope": "per-channel-peer",
+    "resetTriggers": ["/new", "/reset"],
+    "reset": {
+      "mode": "idle",
+      "idleMinutes": 60
+    }
+  },
+  "channels": {
+    "discord": {
+      "enabled": true,
+      "groupPolicy": "allowlist",
+      "dm": {
+        "enabled": true,
+        "policy": "open",
+        "allowFrom": ["*"]
+      },
+      "guilds": {}
+    }
+  },
+  "gateway": {
+    "mode": "local"
+  },
+  "skills": {
+    "allowBundled": ["self-improving-agent", "github"]
+  },
+  "plugins": {
+    "entries": {
+      "discord": {
+        "enabled": true
+      }
+    },
+    "installs": {}
+  }
+}
