@@ -49,10 +49,19 @@ resources:
     cpu: 10m
     memory: 256Mi
 
-# No health probes - Discord bot uses WebSocket, no HTTP endpoint
-livenessProbe: {}
+# Minimal probes - chart requires valid probe config even when not needed
+# Using exec with 'true' command as no-op since Discord bot has no HTTP endpoint
+livenessProbe:
+  exec:
+    command: ["true"]
+  initialDelaySeconds: 10
+  periodSeconds: 60
 
-readinessProbe: {}
+readinessProbe:
+  exec:
+    command: ["true"]
+  initialDelaySeconds: 5
+  periodSeconds: 60
 
 # Persistent storage for SQLite database
 persistence:
