@@ -49,12 +49,10 @@ resources:
     cpu: 10m
     memory: 256Mi
 
-# No health probes - no HTTP endpoint
-livenessProbe:
-  enabled: false
+# No health probes - Discord bot uses WebSocket, no HTTP endpoint
+livenessProbe: {}
 
-readinessProbe:
-  enabled: false
+readinessProbe: {}
 
 # Persistent storage for SQLite database
 persistence:
