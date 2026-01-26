@@ -1,6 +1,9 @@
 # Stage 1: Build extension
 FROM node:22-slim AS builder
 
+# Install git (needed by npm for some deps)
+RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /build
 COPY extensions/checkins ./
 
