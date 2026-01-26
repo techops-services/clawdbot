@@ -1,15 +1,24 @@
-# Use base image which already has dist/ built
+# Stage 1: Build extension
+FROM node:22-slim AS builder
+
+WORKDIR /build
+COPY extensions/checkins ./
+
+# Install all deps (including devDependencies for tsc) and build
+RUN npm install && npm run build
+
+# Stage 2: Production image
 FROM ghcr.io/clawdbot/clawdbot:main
 
-# Copy the checkins extension source
-COPY extensions/checkins /app/extensions-staging/checkins
+# Copy the pre-built extension
+COPY --from=builder /build /app/extensions-staging/checkins
 
 # Copy default config
 COPY deploy/prod/clawdbot.json /app/clawdbot.default.json
 
-# Install extension dependencies
+# Install production dependencies only
 WORKDIR /app/extensions-staging/checkins
-RUN npm install --omit=dev
+RUN rm -rf node_modules && npm install --omit=dev
 
 # Create entrypoint script
 RUN echo '#!/bin/sh\n\

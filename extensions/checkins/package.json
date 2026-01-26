@@ -3,6 +3,12 @@
   "version": "2026.1.25",
   "type": "module",
   "description": "Team check-in management for Discord",
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
   "dependencies": {
     "@sinclair/typebox": "0.34.47",
     "chrono-node": "^2.9.0",
@@ -12,7 +18,7 @@
   },
   "clawdbot": {
     "extensions": [
-      "./index.ts"
+      "./dist/index.js"
     ]
   }
 }
