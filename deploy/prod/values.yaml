@@ -47,10 +47,10 @@ securityContext:
 
 resources:
   limits:
-    memory: 512Mi
+    memory: 2Gi
   requests:
     cpu: 10m
-    memory: 256Mi
+    memory: 512Mi
 
 # No health probes - no HTTP endpoint
 livenessProbe:
