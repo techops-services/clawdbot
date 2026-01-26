@@ -14,8 +14,10 @@ import type { CheckinsConfig, DiscordGuildConfig } from "./src/types.js";
 // Tool imports
 import { createTeamCreateTool } from "./src/tools/team-create.js";
 import { createTeamDeleteTool } from "./src/tools/team-delete.js";
+import { createTeamListTool } from "./src/tools/team-list.js";
 import { createMemberAddTool } from "./src/tools/member-add.js";
 import { createMemberRemoveTool } from "./src/tools/member-remove.js";
+import { createMemberListTool } from "./src/tools/member-list.js";
 import { createMemberTimezoneTool } from "./src/tools/member-timezone.js";
 import { createVacationTool } from "./src/tools/vacation.js";
 
@@ -170,8 +172,10 @@ const checkinsPlugin = {
         return [
           createTeamCreateTool(storage, getDiscordConfig),
           createTeamDeleteTool(storage, getDiscordConfig),
+          createTeamListTool(storage, getDiscordConfig),
           createMemberAddTool(storage, getDiscordConfig),
           createMemberRemoveTool(storage, getDiscordConfig),
+          createMemberListTool(storage, getDiscordConfig),
           createMemberTimezoneTool(storage, getDiscordConfig),
           createVacationTool(storage, getDiscordConfig),
         ];
@@ -180,8 +184,10 @@ const checkinsPlugin = {
         names: [
           "checkins_team_create",
           "checkins_team_delete",
+          "checkins_team_list",
           "checkins_member_add",
           "checkins_member_remove",
+          "checkins_member_list",
           "checkins_member_timezone",
           "checkins_vacation",
         ],
