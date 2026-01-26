@@ -12,7 +12,8 @@
           "emoji": "🤖"
         },
         "tools": {
-          "deny": ["*"]
+          "deny": ["*"],
+          "allow": ["checkins_trigger"]
         }
       },
       {
