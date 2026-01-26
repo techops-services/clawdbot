@@ -7,7 +7,7 @@ COPY dist /app/dist
 COPY extensions/checkins /app/extensions-staging/checkins
 
 # Copy default config (used if no config exists in mounted volume)
-COPY deploy/prod/clawdbot.default.json /app/clawdbot.default.json
+COPY deploy/prod/clawdbot.json /app/clawdbot.default.json
 
 # Install extension dependencies in staging
 WORKDIR /app/extensions-staging/checkins
