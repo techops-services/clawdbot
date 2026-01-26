@@ -30,10 +30,7 @@ deployment:
           storage: 10Gi
 
 serviceAccount:
-  create: true
-  annotations:
-    eks.amazonaws.com/role-arn: ${SERVICE_ACCOUNT_ROLE_ARN}
-  name: clawdbot-prod
+  create: false
 
 podAnnotations:
   reloader.stakater.com/auto: "true"
