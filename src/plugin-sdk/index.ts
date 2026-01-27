@@ -364,3 +364,6 @@ export type { ProcessedLineMessage } from "../line/markdown-to-line.js";
 
 // Media utilities
 export { loadWebMedia, type WebMediaResult } from "../web/media.js";
+
+// Discord messaging (for plugins that need to send Discord messages directly)
+export { sendMessageDiscord, sendPollDiscord } from "../discord/send.outbound.js";
