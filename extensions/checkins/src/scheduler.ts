@@ -49,6 +49,8 @@ export function buildCheckInCronJob(member: Member, team: Team): CronJobCreate {
     name: `Check-in: ${member.displayName ?? member.discordUserId}`,
     description: `Daily check-in for team ${team.name}`,
     enabled: true,
+    // Use the "main" agent which has no tool restrictions
+    agentId: "main",
     schedule: {
       kind: "cron",
       expr: convertTimeToCronExpr(member.schedule.checkInTime),
