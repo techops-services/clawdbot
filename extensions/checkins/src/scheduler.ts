@@ -34,6 +34,17 @@ export function getCheckInJobId(memberId: string): string {
 export function buildCheckInCronJob(member: Member, team: Team): CronJobCreate {
   // Use systemEvent to trigger check-in via the main gateway process
   // This avoids isolated agent sessions which don't have initialized plugin storage
+  // Include instructions for the agent to call the trigger tool
+  const triggerText = [
+    "SCHEDULED CHECK-IN TRIGGER",
+    "",
+    "Call the checkins_trigger tool with these exact parameters:",
+    `  memberId: "${member.id}"`,
+    `  teamId: "${team.id}"`,
+    "",
+    "Do not respond with any other message. Just call the tool.",
+  ].join("\n");
+
   return {
     name: `Check-in: ${member.displayName ?? member.discordUserId}`,
     description: `Daily check-in for team ${team.name}`,
@@ -48,7 +59,7 @@ export function buildCheckInCronJob(member: Member, team: Team): CronJobCreate {
     wakeMode: "now",
     payload: {
       kind: "systemEvent",
-      text: `[system] checkins:trigger:${member.id}:${team.id}`,
+      text: triggerText,
     },
   };
 }
