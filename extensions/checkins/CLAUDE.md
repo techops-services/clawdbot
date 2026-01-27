@@ -3,8 +3,14 @@
 ## Architecture
 
 - **Storage**: SQLite database at `~/.clawdbot/checkins.db`, initialized when service starts
-- **Tools**: Registered via factory function that returns `null` if storage not initialized
+- **Tools**: Registered via factory functions. Management tools require storage; trigger/help tools use a getter function so they're always available
 - **Cron jobs**: Schedule check-ins and cleanup tasks
+
+## Tool Registration Timing
+
+Tools are resolved when the agent initializes, which may be BEFORE services start. If a tool factory returns `null` when storage isn't initialized, that tool won't be available even after storage is ready.
+
+**Solution**: Tools needed by cron jobs (trigger, help) use a getter function `() => storage` instead of direct storage reference. The tool is always registered, but checks storage availability at execution time.
 
 ## Cron Job Payloads
 
@@ -29,13 +35,18 @@ In `deploy/prod/clawdbot.json`, the `checkin-bot` agent has restricted tools:
 {
   "id": "checkin-bot",
   "tools": {
-    "deny": ["*"],
     "allow": ["checkins_trigger", "checkins_help"]
   }
 }
 ```
 
+**Important**: Do NOT use `deny: ["*"]` with `allow`. The tool policy matcher checks `deny` FIRST, so `deny: ["*"]` blocks ALL tools before the `allow` list is ever checked. Use `allow`-only to implicitly deny everything not in the list.
+
 Tool policy only filters *available* tools - tools must first be loaded by the plugin system.
+
+## Cron Job Configuration
+
+Cron jobs should NOT specify `agentId` - use the default agent. The systemEvent is queued to the session of whichever agent the cron system uses, and the heartbeat runs for the default agent. If `agentId` mismatches the default, the systemEvent goes to the wrong session.
 
 ## Testing Scheduled Check-ins
 

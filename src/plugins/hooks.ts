@@ -14,6 +14,8 @@ import type {
   PluginHookBeforeAgentStartEvent,
   PluginHookBeforeAgentStartResult,
   PluginHookBeforeCompactionEvent,
+  PluginHookBeforeMessageDispatchEvent,
+  PluginHookBeforeMessageDispatchResult,
   PluginHookBeforeToolCallEvent,
   PluginHookBeforeToolCallResult,
   PluginHookGatewayContext,
@@ -44,6 +46,8 @@ export type {
   PluginHookBeforeCompactionEvent,
   PluginHookAfterCompactionEvent,
   PluginHookMessageContext,
+  PluginHookBeforeMessageDispatchEvent,
+  PluginHookBeforeMessageDispatchResult,
   PluginHookMessageReceivedEvent,
   PluginHookMessageSendingEvent,
   PluginHookMessageSendingResult,
@@ -229,6 +233,26 @@ export function createHookRunner(registry: PluginRegistry, options: HookRunnerOp
   // =========================================================================
   // Message Hooks
   // =========================================================================
+
+  /**
+   * Run before_message_dispatch hook.
+   * Allows plugins to intercept messages before they reach the agent.
+   * If a plugin returns { handled: true }, the message will not be dispatched.
+   * Runs sequentially.
+   */
+  async function runBeforeMessageDispatch(
+    event: PluginHookBeforeMessageDispatchEvent,
+    ctx: PluginHookMessageContext,
+  ): Promise<PluginHookBeforeMessageDispatchResult | undefined> {
+    return runModifyingHook<"before_message_dispatch", PluginHookBeforeMessageDispatchResult>(
+      "before_message_dispatch",
+      event,
+      ctx,
+      (acc, next) => ({
+        handled: next.handled ?? acc?.handled,
+      }),
+    );
+  }
 
   /**
    * Run message_received hook.
@@ -438,6 +462,7 @@ export function createHookRunner(registry: PluginRegistry, options: HookRunnerOp
     runBeforeCompaction,
     runAfterCompaction,
     // Message hooks
+    runBeforeMessageDispatch,
     runMessageReceived,
     runMessageSending,
     runMessageSent,

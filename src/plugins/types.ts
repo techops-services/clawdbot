@@ -291,6 +291,7 @@ export type PluginHookName =
   | "agent_end"
   | "before_compaction"
   | "after_compaction"
+  | "before_message_dispatch"
   | "message_received"
   | "message_sending"
   | "message_sent"
@@ -346,6 +347,20 @@ export type PluginHookMessageContext = {
   channelId: string;
   accountId?: string;
   conversationId?: string;
+};
+
+// before_message_dispatch hook
+// Allows plugins to intercept messages before they reach the agent
+export type PluginHookBeforeMessageDispatchEvent = {
+  from: string;
+  content: string;
+  timestamp?: number;
+  metadata?: Record<string, unknown>;
+};
+
+export type PluginHookBeforeMessageDispatchResult = {
+  /** If true, the message was handled by the plugin and should not be dispatched to the agent */
+  handled?: boolean;
 };
 
 // message_received hook
@@ -477,6 +492,13 @@ export type PluginHookHandlerMap = {
     event: PluginHookAfterCompactionEvent,
     ctx: PluginHookAgentContext,
   ) => Promise<void> | void;
+  before_message_dispatch: (
+    event: PluginHookBeforeMessageDispatchEvent,
+    ctx: PluginHookMessageContext,
+  ) =>
+    | Promise<PluginHookBeforeMessageDispatchResult | void>
+    | PluginHookBeforeMessageDispatchResult
+    | void;
   message_received: (
     event: PluginHookMessageReceivedEvent,
     ctx: PluginHookMessageContext,

@@ -12,7 +12,6 @@
           "emoji": "🤖"
         },
         "tools": {
-          "deny": ["*"],
           "allow": ["checkins_trigger", "checkins_help"]
         }
       },
@@ -66,10 +65,16 @@
             "1461818628424073309": {
               "allow": true,
               "requireMention": false
-            },
+            }
+          }
+        },
+        "907225024753180669": {
+          "slug": "keeperhub",
+          "requireMention": true,
+          "channels": {
             "907225024753180672": {
               "allow": true,
-              "requireMention": true
+              "requireMention": false
             }
           }
         }

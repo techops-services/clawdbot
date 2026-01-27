@@ -49,6 +49,8 @@ export function buildCheckInCronJob(member: Member, team: Team): CronJobCreate {
     name: `Check-in: ${member.displayName ?? member.discordUserId}`,
     description: `Daily check-in for team ${team.name}`,
     enabled: true,
+    // Use default agent - systemEvent will be queued to its session
+    // Note: checkin-bot has checkins_trigger in its allow list
     schedule: {
       kind: "cron",
       expr: convertTimeToCronExpr(member.schedule.checkInTime),

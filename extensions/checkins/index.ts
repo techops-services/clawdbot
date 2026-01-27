@@ -7,6 +7,9 @@
 
 import type { ClawdbotPluginApi, ClawdbotConfig } from "clawdbot/plugin-sdk";
 import { z } from "zod";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { homedir } from "node:os";
 
 import { createStorage, type CheckinsStorage } from "./src/storage.js";
 import type { CheckinsConfig, DiscordGuildConfig } from "./src/types.js";
@@ -29,6 +32,39 @@ import { handleDmResponse, triggerCheckIn } from "./src/dm-handler.js";
 // Scheduler and cleanup imports
 import { scheduleAllMembers, buildCheckInCronJob, getUnscheduleJobId } from "./src/scheduler.js";
 import { buildCleanupCronJobs, cleanupExpiredConversations } from "./src/cleanup.js";
+
+/**
+ * Resolve the default agent workspace directory.
+ * This matches the logic in src/agents/workspace.ts:resolveDefaultAgentWorkspaceDir
+ */
+function resolveWorkspaceDir(): string {
+  const profile = process.env.CLAWDBOT_PROFILE?.trim();
+  if (profile && profile.toLowerCase() !== "default") {
+    return join(homedir(), `clawd-${profile}`);
+  }
+  return join(homedir(), "clawd");
+}
+
+/**
+ * Ensure HEARTBEAT.md exists for the main agent.
+ * The cron runner checks for this file before running scheduled jobs.
+ * The heartbeat runner looks for HEARTBEAT.md in the agent workspace directory (~/clawd/).
+ */
+function ensureHeartbeatFile(logger: ClawdbotPluginApi["logger"]): void {
+  const workspaceDir = resolveWorkspaceDir();
+  const heartbeatPath = join(workspaceDir, "HEARTBEAT.md");
+
+  if (existsSync(heartbeatPath)) return;
+
+  try {
+    mkdirSync(workspaceDir, { recursive: true });
+    const content = "# HEARTBEAT.md\n\nProcess scheduled check-ins and cleanup tasks when triggered.\n";
+    writeFileSync(heartbeatPath, content);
+    logger.info(`[checkins] Created HEARTBEAT.md at ${heartbeatPath}`);
+  } catch (err) {
+    logger.warn(`[checkins] Failed to create HEARTBEAT.md: ${err}`);
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Config Schema
@@ -148,6 +184,9 @@ const checkinsPlugin = {
 
         api.logger.info("[checkins] Starting service...");
 
+        // Ensure HEARTBEAT.md exists so cron jobs don't skip
+        ensureHeartbeatFile(api.logger);
+
         // Create and initialize storage
         storage = createStorage(dbPath, cfg);
         storage.init();
@@ -167,7 +206,7 @@ const checkinsPlugin = {
       },
     });
 
-    // Register team management tools (Phase 2)
+    // Register team management tools (Phase 2) - requires storage
     api.registerTool(
       () => {
         if (!storage) return null;
@@ -180,8 +219,6 @@ const checkinsPlugin = {
           createMemberListTool(storage, getDiscordConfig),
           createMemberTimezoneTool(storage, getDiscordConfig),
           createVacationTool(storage, getDiscordConfig),
-          createTriggerTool(storage),
-          createHelpTool(),
         ];
       },
       {
@@ -194,9 +231,19 @@ const checkinsPlugin = {
           "checkins_member_list",
           "checkins_member_timezone",
           "checkins_vacation",
-          "checkins_trigger",
-          "checkins_help",
         ],
+      },
+    );
+
+    // Register trigger and help tools separately - always available
+    // These use a getter function so they work even before storage is initialized
+    api.registerTool(
+      () => [
+        createTriggerTool(() => storage),
+        createHelpTool(),
+      ],
+      {
+        names: ["checkins_trigger", "checkins_help"],
       },
     );
 
@@ -226,6 +273,8 @@ const checkinsPlugin = {
     // Register gateway_start hook to log scheduling info (Phase 3)
     api.on("gateway_start", async () => {
       if (!storage) return;
+      // Ensure HEARTBEAT.md exists so cron jobs don't skip
+      ensureHeartbeatFile(api.logger);
       const memberJobs = scheduleAllMembers(storage);
       const cleanupJobs = buildCleanupCronJobs(storage);
       api.logger.info(`[checkins] Ready: ${memberJobs.length} member schedules, ${cleanupJobs.length} cleanup jobs`);

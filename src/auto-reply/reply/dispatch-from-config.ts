@@ -266,6 +266,60 @@ export async function dispatchReplyFromConfig(params: {
       return { queuedFinal, counts };
     }
 
+    // Run before_message_dispatch hook - allows plugins to intercept messages
+    if (hookRunner?.hasHooks("before_message_dispatch")) {
+      const timestamp =
+        typeof ctx.Timestamp === "number" && Number.isFinite(ctx.Timestamp)
+          ? ctx.Timestamp
+          : undefined;
+      const messageIdForHook =
+        ctx.MessageSidFull ?? ctx.MessageSid ?? ctx.MessageSidFirst ?? ctx.MessageSidLast;
+      const content =
+        typeof ctx.BodyForCommands === "string"
+          ? ctx.BodyForCommands
+          : typeof ctx.RawBody === "string"
+            ? ctx.RawBody
+            : typeof ctx.Body === "string"
+              ? ctx.Body
+              : "";
+      const channelId = (ctx.OriginatingChannel ?? ctx.Surface ?? ctx.Provider ?? "").toLowerCase();
+      const conversationId = ctx.OriginatingTo ?? ctx.To ?? ctx.From ?? undefined;
+
+      const dispatchResult = await hookRunner.runBeforeMessageDispatch(
+        {
+          from: ctx.From ?? "",
+          content,
+          timestamp,
+          metadata: {
+            to: ctx.To,
+            provider: ctx.Provider,
+            surface: ctx.Surface,
+            threadId: ctx.MessageThreadId,
+            originatingChannel: ctx.OriginatingChannel,
+            originatingTo: ctx.OriginatingTo,
+            messageId: messageIdForHook,
+            senderId: ctx.SenderId,
+            senderName: ctx.SenderName,
+            senderUsername: ctx.SenderUsername,
+            senderE164: ctx.SenderE164,
+          },
+        },
+        {
+          channelId,
+          accountId: ctx.AccountId,
+          conversationId,
+        },
+      );
+
+      if (dispatchResult?.handled) {
+        logVerbose("dispatch-from-config: message handled by before_message_dispatch hook");
+        await dispatcher.waitForIdle();
+        recordProcessed("completed", { reason: "plugin_handled" });
+        markIdle("plugin_handled");
+        return { queuedFinal: false, counts: dispatcher.getQueuedCounts() };
+      }
+    }
+
     const replyResult = await (params.replyResolver ?? getReplyFromConfig)(
       ctx,
       {
