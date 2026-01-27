@@ -11,11 +11,11 @@ import { triggerCheckIn } from "../dm-handler.js";
 /**
  * Create the internal trigger tool for cron-based check-ins.
  *
- * @param storage - CheckinsStorage instance
+ * @param getStorage - Function to get storage (may return null if not initialized)
  * @param getAccountId - Function to get Discord account ID
  */
 export function createTriggerTool(
-  storage: CheckinsStorage,
+  getStorage: () => CheckinsStorage | null,
   getAccountId?: () => string | undefined,
 ) {
   return {
@@ -28,6 +28,14 @@ export function createTriggerTool(
       teamId: Type.String({ description: "Team UUID from the scheduler" }),
     }),
     async execute(_id: string, params: Record<string, unknown>) {
+      const storage = getStorage();
+      if (!storage) {
+        return {
+          content: [{ type: "text", text: "Checkins storage not initialized yet" }],
+          isError: true,
+        };
+      }
+
       const memberId = String(params.memberId).trim();
       const teamId = String(params.teamId).trim();
 

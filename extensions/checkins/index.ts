@@ -167,7 +167,7 @@ const checkinsPlugin = {
       },
     });
 
-    // Register team management tools (Phase 2)
+    // Register team management tools (Phase 2) - requires storage
     api.registerTool(
       () => {
         if (!storage) return null;
@@ -180,8 +180,6 @@ const checkinsPlugin = {
           createMemberListTool(storage, getDiscordConfig),
           createMemberTimezoneTool(storage, getDiscordConfig),
           createVacationTool(storage, getDiscordConfig),
-          createTriggerTool(storage),
-          createHelpTool(),
         ];
       },
       {
@@ -194,9 +192,19 @@ const checkinsPlugin = {
           "checkins_member_list",
           "checkins_member_timezone",
           "checkins_vacation",
-          "checkins_trigger",
-          "checkins_help",
         ],
+      },
+    );
+
+    // Register trigger and help tools separately - always available
+    // These use a getter function so they work even before storage is initialized
+    api.registerTool(
+      () => [
+        createTriggerTool(() => storage),
+        createHelpTool(),
+      ],
+      {
+        names: ["checkins_trigger", "checkins_help"],
       },
     );
 

@@ -3,8 +3,14 @@
 ## Architecture
 
 - **Storage**: SQLite database at `~/.clawdbot/checkins.db`, initialized when service starts
-- **Tools**: Registered via factory function that returns `null` if storage not initialized
+- **Tools**: Registered via factory functions. Management tools require storage; trigger/help tools use a getter function so they're always available
 - **Cron jobs**: Schedule check-ins and cleanup tasks
+
+## Tool Registration Timing
+
+Tools are resolved when the agent initializes, which may be BEFORE services start. If a tool factory returns `null` when storage isn't initialized, that tool won't be available even after storage is ready.
+
+**Solution**: Tools needed by cron jobs (trigger, help) use a getter function `() => storage` instead of direct storage reference. The tool is always registered, but checks storage availability at execution time.
 
 ## Cron Job Payloads
 
