@@ -13,15 +13,13 @@ Use `systemEvent` (not `agentTurn`) for cron jobs that need plugin storage:
 ```typescript
 payload: {
   kind: "systemEvent",
-  text: `[system] checkins:trigger:${memberId}:${teamId}`,
+  text: "SCHEDULED CHECK-IN TRIGGER\n\nCall the checkins_trigger tool...",
 }
 ```
 
 **Why**: `agentTurn` creates isolated agent sessions that load plugins fresh with `storage = null`. The tool factory returns `null`, so no tools are available. `systemEvent` runs in the main gateway process where storage IS initialized.
 
-The `message_received` hook handles system events:
-- `[system] checkins:trigger:memberId:teamId` - triggers a check-in DM
-- `[system] checkins:cleanup:timezone` - cleans expired conversations
+**Important**: System events deliver text to the agent as a user message. The text must include instructions for the agent to call the appropriate tool. Raw `[system] checkins:trigger:` prefixes are NOT automatically handled - the agent needs explicit instructions.
 
 ## Agent Tool Policy
 
