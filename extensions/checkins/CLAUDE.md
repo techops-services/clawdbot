@@ -35,13 +35,18 @@ In `deploy/prod/clawdbot.json`, the `checkin-bot` agent has restricted tools:
 {
   "id": "checkin-bot",
   "tools": {
-    "deny": ["*"],
     "allow": ["checkins_trigger", "checkins_help"]
   }
 }
 ```
 
+**Important**: Do NOT use `deny: ["*"]` with `allow`. The tool policy matcher checks `deny` FIRST, so `deny: ["*"]` blocks ALL tools before the `allow` list is ever checked. Use `allow`-only to implicitly deny everything not in the list.
+
 Tool policy only filters *available* tools - tools must first be loaded by the plugin system.
+
+## Cron Job Configuration
+
+Cron jobs should NOT specify `agentId` - use the default agent. The systemEvent is queued to the session of whichever agent the cron system uses, and the heartbeat runs for the default agent. If `agentId` mismatches the default, the systemEvent goes to the wrong session.
 
 ## Testing Scheduled Check-ins
 
