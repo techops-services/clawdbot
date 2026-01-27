@@ -11,11 +11,11 @@ import type { Checkin, Member } from "./types.js";
  * @returns Formatted message for channel post (plain text, no embed)
  */
 export function formatCheckInPost(member: Member, checkin: Checkin): string {
-  // Use display name if set, otherwise fallback (no Discord mention/tag)
-  const name = member.displayName ?? "Team Member";
+  // Use display name with Discord ID so others can identify whose check-in this is
+  const name = member.displayName ?? member.discordUserId;
 
   // Build post content with newlines after each section
-  let post = `**${name}'s Check-in**\n\n`;
+  let post = `**${name}'s Check-in** (${member.discordUserId})\n\n`;
   post += `**Done:**\n${checkin.yesterday}\n\n`;
   post += `**Next:**\n${checkin.today}`;
 
