@@ -147,9 +147,16 @@ export async function triggerCheckIn(
   // Initiate conversation state
   initiateCheckIn(storage, memberId, teamId);
 
+  // Get team name for the intro message
+  const team = storage.getTeam(teamId);
+  const teamName = team?.name ?? "your team";
+
+  // Build intro message with first question
+  const introMessage = `Hey${member.displayName ? ` ${member.displayName}` : ""}! It's time for your daily check-in for **${teamName}**. 📋\n\n${getQuestion(1)}`;
+
   // Send first question via DM
   try {
-    await sendMessageDiscord(`user:${member.discordUserId}`, getQuestion(1), {
+    await sendMessageDiscord(`user:${member.discordUserId}`, introMessage, {
       accountId: discordAccountId,
     });
   } catch (err) {

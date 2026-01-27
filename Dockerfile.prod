@@ -86,6 +86,8 @@ mkdir -p /root/.clawdbot/extensions\n\
 cp -r /app/bundled-plugins/checkins /root/.clawdbot/extensions/\n\
 cp -r /app/bundled-plugins/memory-core /root/.clawdbot/extensions/\n\
 cp -r /app/bundled-plugins/discord /root/.clawdbot/extensions/\n\
+# Remove empty HEARTBEAT.md to allow cron systemEvents to run\n\
+rm -f /root/clawd/HEARTBEAT.md 2>/dev/null || true\n\
 exec node /app/dist/entry.js gateway run\n\
 ' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
